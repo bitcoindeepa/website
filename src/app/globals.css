@@ -325,6 +325,60 @@
   }
 }
 
+/* Hero Yaka (src/components/hero/drawn-yaka.tsx), the same draw-in as the
+   Bitcoin Deepa app's landing logo: the mask's lines grow out from the eyes,
+   then the mark fills in, the tracing fades and the mark floats gently. No
+   glow or other effects on the mark (brand guidelines, Misuse). CSS only, so
+   it runs from the server-rendered HTML. */
+.yaka-lines path {
+  stroke-width: 3.5;
+  stroke-dasharray: 100 200;
+  stroke-dashoffset: 101;
+  animation: yaka-trace 1.1s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.yaka-fill {
+  animation: yaka-in 0.9s ease-out 2.3s both;
+}
+.yaka-lines {
+  animation: yaka-out 0.7s ease-out 2.8s both;
+}
+.yaka-float {
+  animation: yaka-float 6s ease-in-out infinite;
+}
+@keyframes yaka-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes yaka-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes yaka-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes yaka-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yaka-lines {
+    display: none;
+  }
+  .yaka-fill,
+  .yaka-float {
+    animation: none;
+  }
+}
+
 /* A row of call-to-action buttons. Phones: equal-width columns side by side
    (two buttons share the row 50/50; a lone button spans it), with tighter
    side padding so short labels fit. From 640px: an inline row at natural
