@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/src/lib/utils";
+import { fetchBtcPrice } from "@/src/lib/btc-price";
 
 interface PriceTickerProps {
   className?: string;
@@ -13,7 +14,9 @@ interface BitcoinPrice {
   lastUpdated: number; // Timestamp when the price was last updated
 }
 
-const CACHE_KEY = "bitcoin_price_lkr";
+// New key: prices cached under the old one ("bitcoin_price_lkr") came from
+// another source and must not be shown.
+const CACHE_KEY = "btc_lkr_price";
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
 
 export default function PriceTicker({
@@ -43,30 +46,18 @@ export default function PriceTicker({
         }
       }
 
-      // Cache is expired or doesn't exist, fetch fresh data via internal proxy
-      const res = await fetch("/api/bitcoin-price/btc");
+      // Cache is expired or doesn't exist: the BitcoinDeepa price via our proxy
+      const { btcLkr: currentPrice } = await fetchBtcPrice();
 
-      if (!res.ok) {
-        throw new Error(`API responded with status: ${res.status}`);
-      }
-
-      const data = await res.json();
-
-      if (data?.avg_rate_lkr) {
-        const currentPrice = data.avg_rate_lkr;
-
-        // Update state and cache the new price
-        setPrice(currentPrice);
-        localStorage.setItem(
-          CACHE_KEY,
-          JSON.stringify({
-            price: currentPrice,
-            lastUpdated: Date.now(),
-          }),
-        );
-      } else {
-        throw new Error("Invalid API response format");
-      }
+      // Update state and cache the new price
+      setPrice(currentPrice);
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({
+          price: currentPrice,
+          lastUpdated: Date.now(),
+        }),
+      );
     } catch (e) {
       console.error("Failed to fetch Bitcoin price:", e);
       setError("Failed to load price");

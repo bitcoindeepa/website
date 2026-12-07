@@ -2,7 +2,9 @@
 
 import type React from "react";
 import { useState, useEffect } from "react";
+import NumberFlow, { type Format } from "@number-flow/react";
 import { useSatsConverterSync } from "../hooks/use-sats-converter-sync";
+import { useRollUp } from "../hooks/use-roll-up";
 import { cn } from "../lib/utils";
 
 import { ConverterInput } from "./sats-converter/converter-input";
@@ -10,15 +12,21 @@ import { InfoSection } from "./sats-converter/info-section";
 
 type FieldKey = "sats" | "usd" | "btc" | "lkr";
 
-const PRESETS = [
-  { label: "1k", sats: 1_000 },
-  { label: "10k", sats: 10_000 },
-  { label: "100k", sats: 100_000 },
-  { label: "1M", sats: 1_000_000 },
-  { label: "1 BTC", sats: 100_000_000 },
-];
+/** Rupee symbol, as in the app */
+const LKR_SYMBOL = "රු.";
 
-const rateFmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n >= 1000 ? 0 : 2 });
+/** Quick amounts in rupees, the app calculator's presets */
+const LKR_PRESETS = [1_000, 5_000, 10_000, 25_000];
+
+/** The amount the converter opens on, like the app */
+const INITIAL_LKR = 10_000;
+
+const rateFormat = (n: number): Format => ({ maximumFractionDigits: n >= 1000 ? 0 : 2 });
+
+/** How NumberFlow draws each field once it settles: the same shape as the formatted input */
+const FIAT_FORMAT: Format = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+const BTC_FORMAT: Format = { minimumFractionDigits: 4, maximumFractionDigits: 8 };
+const SATS_FORMAT: Format = { maximumFractionDigits: 0 };
 
 const sanitizeIntegerInput = (value: string) => value.replace(/[^0-9]/g, "");
 
@@ -76,20 +84,20 @@ const formatBtcValue = (value: number) => {
 };
 
 export default function SatsConverter() {
-  const initialSats = 10000;
-  const { setSats, setFromUsd, setFromLkr, setFromBtc, result, isReady } =
-    useSatsConverterSync(initialSats);
+  const { setSats, setFromUsd, setFromLkr, setFromBtc, result, input, rates, isReady } =
+    useSatsConverterSync({ amount: INITIAL_LKR, unit: "lkr" });
 
   const [activeField, setActiveField] = useState<FieldKey | null>(null);
+  // Only the rupee amount is known before the price loads; the rest show shimmering digits
   const [inputs, setInputs] = useState(() => ({
-    sats: formatSatsValue(initialSats),
-    usd: "0.00",
-    btc: "0.0000",
-    lkr: "0.00",
+    lkr: formatTwoDecimals(INITIAL_LKR),
+    usd: "",
+    btc: "",
+    sats: "",
   }));
 
   useEffect(() => {
-    if (!result) {
+    if (!rates) {
       return;
     }
 
@@ -99,7 +107,7 @@ export default function SatsConverter() {
       btc: activeField === "btc" ? prev.btc : formatBtcValue(result.btc),
       lkr: activeField === "lkr" ? prev.lkr : formatTwoDecimals(result.lkr),
     }));
-  }, [result, activeField]);
+  }, [result, activeField, rates]);
 
   const handleFieldFocus = (field: FieldKey) => () => {
     setActiveField(field);
@@ -118,7 +126,7 @@ export default function SatsConverter() {
     setInputs((prev) => ({
       ...prev,
       [field]: (() => {
-        if (!result) {
+        if (!rates) {
           return prev[field];
         }
 
@@ -194,21 +202,17 @@ export default function SatsConverter() {
   const secondaryFieldsDisabled =
     !isReady || result.isLoading || result.hasError;
 
-  // Headline rates, derived from the latest conversion and kept when the
-  // amount is cleared (a zero amount can't tell us the rate).
-  const [rates, setRates] = useState<{ lkrPerBtc: number; lkrPerUsd: number } | null>(null);
-  useEffect(() => {
-    if (!result || result.isLoading || result.btc <= 0 || result.usd <= 0) return;
-    setRates({ lkrPerBtc: result.lkr / result.btc, lkrPerUsd: result.lkr / result.usd });
-  }, [result]);
-
-  const applyPreset = (sats: number) => {
+  const applyPreset = (lkr: number) => {
     setActiveField(null);
-    setInputs((prev) => ({ ...prev, sats: formatSatsValue(sats) }));
-    setSats(sats);
+    setInputs((prev) => ({ ...prev, lkr: formatTwoDecimals(lkr) }));
+    setFromLkr(lkr);
   };
 
-  const loadingPlaceholder = secondaryFieldsDisabled ? "Loading rates…" : undefined;
+  // Waiting for the first price: shimmering digits stand in for the values
+  const ratesLoading = !rates && !result.hasError;
+  // Rolling digits only once there is a price to roll to
+  const flow = (value: number, format: Format) => (rates ? { value, format } : undefined);
+  const unavailable = result.hasError ? "Unavailable" : undefined;
 
   return (
     <section className="relative isolate overflow-x-clip">
@@ -231,11 +235,13 @@ export default function SatsConverter() {
               and the others update instantly.
             </p>
             <div className="mt-8 flex flex-wrap gap-2" aria-live="polite">
-              <span className="flex h-8 items-center rounded-md bg-zinc-900 px-3 text-sm text-zinc-300">
-                1 BTC ≈ Rs. {rates ? rateFmt(rates.lkrPerBtc) : "…"}
+              <span className="flex h-8 items-center gap-1 rounded-md bg-zinc-900 px-3 text-sm text-zinc-300 tabular-nums">
+                1 BTC ≈ {LKR_SYMBOL}
+                <RateValue value={rates?.btcLkr ?? null} skeleton="00,000,000" failed={result.hasError} />
               </span>
-              <span className="flex h-8 items-center rounded-md bg-zinc-900 px-3 text-sm text-zinc-300">
-                1 USD ≈ Rs. {rates ? rateFmt(rates.lkrPerUsd) : "…"}
+              <span className="flex h-8 items-center gap-1 rounded-md bg-zinc-900 px-3 text-sm text-zinc-300 tabular-nums">
+                1 USD ≈ {LKR_SYMBOL}
+                <RateValue value={rates?.usdtLkr ?? null} skeleton="000.00" failed={result.hasError} />
               </span>
               <span className="flex h-8 items-center gap-2 rounded-md bg-zinc-900 px-3 text-sm text-zinc-400">
                 <span
@@ -244,37 +250,27 @@ export default function SatsConverter() {
                     result.hasError ? "bg-red-500" : rates ? "bg-emerald-500" : "animate-pulse bg-zinc-500",
                   )}
                 />
-                {result.hasError ? "Rates unavailable" : "Live from Ceylon Cash"}
+                {result.hasError ? "Rates unavailable" : "Live"}
               </span>
             </div>
           </div>
 
           {/* Converter */}
           <div className="rounded-xl bg-zinc-900 p-2">
+            {/* Same order as the app's calculator: rupees first, sats last */}
             <div className="space-y-2">
               <ConverterInput
-                id="conv-sats"
-                value={inputs.sats}
-                onChange={handleSatsChange}
-                onFocus={handleFieldFocus("sats")}
-                onBlur={handleFieldBlur("sats")}
-                unit="SATS"
-                name="Satoshis"
-                iconSrc="/images/icons/s_sats.webp"
-                inputMode="numeric"
-              />
-              <ConverterInput
-                id="conv-btc"
-                value={inputs.btc}
-                onChange={handleBtcChange}
-                onFocus={handleFieldFocus("btc")}
-                onBlur={handleFieldBlur("btc")}
-                unit="BTC"
-                name="Bitcoin"
-                iconSrc="/images/icons/s_btc.webp"
+                id="conv-lkr"
+                value={inputs.lkr}
+                onChange={handleLkrChange}
+                onFocus={handleFieldFocus("lkr")}
+                onBlur={handleFieldBlur("lkr")}
+                unit={LKR_SYMBOL}
+                name="Sri Lankan rupees"
+                iconSrc="/images/icons/s_lkr.webp"
                 inputMode="decimal"
-                placeholder={loadingPlaceholder ?? "0.0000"}
-                disabled={secondaryFieldsDisabled}
+                placeholder="0.00"
+                flow={flow(result.lkr, FIAT_FORMAT)}
               />
               <ConverterInput
                 id="conv-usd"
@@ -286,40 +282,58 @@ export default function SatsConverter() {
                 name="US dollars"
                 iconSrc="/images/icons/s_usd.webp"
                 inputMode="decimal"
-                placeholder={loadingPlaceholder ?? "0.00"}
+                placeholder={unavailable ?? "0.00"}
                 disabled={secondaryFieldsDisabled}
+                skeleton={ratesLoading ? "00.00" : undefined}
+                flow={flow(result.usd, FIAT_FORMAT)}
               />
               <ConverterInput
-                id="conv-lkr"
-                value={inputs.lkr}
-                onChange={handleLkrChange}
-                onFocus={handleFieldFocus("lkr")}
-                onBlur={handleFieldBlur("lkr")}
-                unit="LKR"
-                name="Sri Lankan rupees"
-                iconSrc="/images/icons/s_lkr.webp"
+                id="conv-btc"
+                value={inputs.btc}
+                onChange={handleBtcChange}
+                onFocus={handleFieldFocus("btc")}
+                onBlur={handleFieldBlur("btc")}
+                unit="BTC"
+                name="Bitcoin"
+                iconSrc="/images/icons/s_btc.webp"
                 inputMode="decimal"
-                placeholder={loadingPlaceholder ?? "0.00"}
+                placeholder={unavailable ?? "0.0000"}
                 disabled={secondaryFieldsDisabled}
+                skeleton={ratesLoading ? "0.00000000" : undefined}
+                flow={flow(result.btc, BTC_FORMAT)}
+              />
+              <ConverterInput
+                id="conv-sats"
+                value={inputs.sats}
+                onChange={handleSatsChange}
+                onFocus={handleFieldFocus("sats")}
+                onBlur={handleFieldBlur("sats")}
+                unit="SATS"
+                name="Satoshis"
+                iconSrc="/images/icons/s_sats.webp"
+                inputMode="numeric"
+                placeholder={unavailable ?? "0"}
+                disabled={secondaryFieldsDisabled}
+                skeleton={ratesLoading ? "00,000" : undefined}
+                flow={flow(result.sats, SATS_FORMAT)}
               />
             </div>
             <div className="flex flex-wrap items-center gap-2 px-3 pt-4 pb-3">
               <span className="mr-1 text-sm text-zinc-500">Quick amounts</span>
-              {PRESETS.map((p) => {
-                const active = result.sats === p.sats && activeField === null;
+              {LKR_PRESETS.map((lkr) => {
+                const active = input.unit === "lkr" && input.amount === lkr;
                 return (
                   <button
-                    key={p.label}
+                    key={lkr}
                     type="button"
-                    onClick={() => applyPreset(p.sats)}
+                    onClick={() => applyPreset(lkr)}
                     aria-pressed={active}
                     className={cn(
                       "flex h-8 items-center rounded-md px-2.5 text-sm font-medium tabular-nums transition-colors",
                       active ? "bg-bitcoin text-black" : "bg-zinc-800 text-zinc-300 hover:text-white",
                     )}
                   >
-                    {p.label}
-                    {p.sats < 100_000_000 && <span className="ml-1 text-xs opacity-70">sats</span>}
+                    {LKR_SYMBOL} {lkr.toLocaleString("en-US")}
                   </button>
                 );
               })}
@@ -332,5 +346,20 @@ export default function SatsConverter() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** A rate in a chip: shimmering digits in its shape until it loads, then rolling digits, "—" if it can't */
+function RateValue({ value, skeleton, failed }: { value: number | null; skeleton: string; failed: boolean }) {
+  const shown = useRollUp(value ?? undefined);
+  if (value !== null) return <NumberFlow value={shown ?? value} format={rateFormat(value)} locales="en-US" />;
+  if (failed) return <span>—</span>;
+  return (
+    <span
+      aria-label="Loading"
+      className="bg-linear-to-r from-zinc-600 via-zinc-300 to-zinc-600 bg-size-[200%_100%] bg-clip-text text-transparent animate-shimmer-text motion-reduce:animate-none"
+    >
+      {skeleton}
+    </span>
   );
 }

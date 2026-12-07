@@ -5,9 +5,8 @@ import { cn } from "@/src/lib/utils";
 import { buttonVariants } from "../ui/button";
 
 const RATE_ENDPOINTS = [
-  { label: "SATS", href: "https://fx.ceyloncash.com/currency/SATS" },
-  { label: "BTC", href: "https://fx.ceyloncash.com/currency/BTC" },
-  { label: "USD", href: "https://fx.ceyloncash.com/currency/USD" },
+  { label: "BTC/LKR", href: "https://api.bitcoindeepa.com/price" },
+  { label: "BTC/USD", href: "https://fx.ceyloncash.com/currency/BTC" },
 ];
 
 /** Explainer cards plus the BitcoinDeepaBot call to action, below the converter. */
@@ -39,7 +38,9 @@ export function InfoSection() {
           <Database className="size-8 text-zinc-300" strokeWidth={1.5} />
           <div>
             <h3 className="text-2xl font-medium tracking-[-0.01em] text-white">Where rates come from</h3>
-            <p className="mt-2 leading-relaxed text-zinc-400">Live exchange rates from Ceylon Cash. See the raw data:</p>
+            <p className="mt-2 leading-relaxed text-zinc-400">
+              BTC/LKR is Ceylon Cash&apos;s BTC/USD × CeyPay&apos;s USDT/LKR. See the raw data:
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {RATE_ENDPOINTS.map((e) => (
                 <a

@@ -3,8 +3,10 @@
 import { useState } from "react";
 import type React from "react";
 import Image from "next/image";
+import NumberFlow, { type Format } from "@number-flow/react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/src/lib/utils";
+import { useRollUp } from "@/src/hooks/use-roll-up";
 
 interface ConverterInputProps {
   id: string;
@@ -18,7 +20,21 @@ interface ConverterInputProps {
   onFocus?: (e: React.FocusEvent<HTMLInputElement>) => void;
   onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
   disabled?: boolean;
+  /**
+   * While set (the price is loading), shimmering digits in the value's shape
+   * stand in for it, in the same tabular figures, so nothing moves when the
+   * number arrives.
+   */
+  skeleton?: string;
+  /**
+   * The value as a number with its format. While the box isn't being typed
+   * in, it is shown with NumberFlow, so its digits roll to each new value.
+   */
+  flow?: { value: number; format: Format };
 }
+
+/** The amount's type: same size, weight, tracking and figures everywhere it is drawn */
+const AMOUNT_TEXT = "text-3xl font-medium tracking-[-0.02em] tabular-nums md:text-4xl";
 
 /** One currency row of the converter: label line on top, a large amount input below. */
 export function ConverterInput({
@@ -33,8 +49,18 @@ export function ConverterInput({
   onFocus,
   onBlur,
   disabled = false,
+  skeleton,
+  flow,
 }: ConverterInputProps) {
+  const loading = skeleton !== undefined;
   const [copied, setCopied] = useState(false);
+  const [focused, setFocused] = useState(false);
+  // Fields that opened on the skeleton roll up from 0 when the price lands;
+  // the rupee field already shows its amount, so it doesn't
+  const [startedLoading] = useState(loading);
+  // NumberFlow draws the value unless it is loading, empty or being typed in
+  const showFlow = !loading && !focused && flow !== undefined && value !== "";
+  const flowValue = useRollUp(showFlow ? flow.value : undefined, startedLoading);
 
   const copy = async () => {
     try {
@@ -50,8 +76,9 @@ export function ConverterInput({
     <div
       className={cn(
         "rounded-lg bg-black px-5 py-4 ring-1 ring-zinc-800 transition-shadow focus-within:ring-2 focus-within:ring-bitcoin",
-        disabled && "opacity-60",
+        disabled && !loading && "opacity-60",
       )}
+      aria-busy={loading || undefined}
     >
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="flex items-center gap-2.5 text-sm text-zinc-400">
@@ -70,20 +97,50 @@ export function ConverterInput({
           {copied ? <Check className="size-4 text-bitcoin" /> : <Copy className="size-4" />}
         </button>
       </div>
-      <input
-        id={id}
-        type="text"
-        value={value}
-        onChange={onChange}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        placeholder={placeholder}
-        inputMode={inputMode}
-        disabled={disabled}
-        autoComplete="off"
-        spellCheck={false}
-        className="mt-2 w-full bg-transparent text-3xl font-medium tracking-[-0.02em] tabular-nums text-white outline-none placeholder:text-zinc-600 disabled:cursor-not-allowed md:text-4xl"
-      />
+      <div className="relative mt-2">
+        <input
+          id={id}
+          type="text"
+          value={loading ? "" : value}
+          onChange={onChange}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          placeholder={loading ? undefined : placeholder}
+          inputMode={inputMode}
+          disabled={disabled}
+          autoComplete="off"
+          spellCheck={false}
+          className={cn(
+            "w-full bg-transparent outline-none placeholder:text-zinc-600 disabled:cursor-not-allowed",
+            AMOUNT_TEXT,
+            // The input keeps the value (for screen readers, selection, copy) but NumberFlow draws it
+            showFlow ? "text-transparent caret-white" : "text-white",
+          )}
+        />
+        {showFlow && (
+          <span aria-hidden className={cn("pointer-events-none absolute inset-0 flex items-center text-white", AMOUNT_TEXT)}>
+            <NumberFlow value={flowValue ?? flow.value} format={flow.format} locales="en-US" />
+          </span>
+        )}
+        {loading && (
+          // Same font, size and figures as the input, so the real value lands in place
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-0 flex items-center bg-linear-to-r from-zinc-700 via-zinc-400 to-zinc-700 bg-size-[200%_100%] bg-clip-text text-transparent animate-shimmer-text motion-reduce:animate-none",
+              AMOUNT_TEXT,
+            )}
+          >
+            {skeleton}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
