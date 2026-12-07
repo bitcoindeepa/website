@@ -218,43 +218,19 @@ export default function SatsConverter() {
     <section className="relative isolate overflow-x-clip">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-radial-[ellipse_at_top] from-bitcoin/15 via-transparent to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-140 bg-radial-[ellipse_at_top] from-bitcoin/15 via-transparent to-transparent"
       />
 
-      <div className="mx-auto max-w-7xl px-4 pt-36 pb-24 sm:px-6 md:pt-44 lg:px-8 lg:pb-32">
-        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-16">
-          {/* Intro */}
-          <div className="lg:sticky lg:top-32">
-            <p className="mb-5 type-eyebrow text-bitcoin">Sats converter</p>
-            <h1 className="type-display">
-              <span className="block text-white">Sats to rupees,</span>
-              <span className="block text-zinc-500">at live rates.</span>
-            </h1>
-            <p className="mt-6 max-w-xl type-lede text-zinc-300">
-              Convert between satoshis, bitcoin, US dollars and Sri Lankan rupees. Type in any field
-              and the others update instantly.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-2" aria-live="polite">
-              <span className="flex h-8 items-center gap-1 rounded-md bg-zinc-900 px-3 text-sm text-zinc-300 tabular-nums">
-                1 BTC ≈ {LKR_SYMBOL}
-                <RateValue value={rates?.btcLkr ?? null} skeleton="00,000,000" failed={result.hasError} />
-              </span>
-              <span className="flex h-8 items-center gap-1 rounded-md bg-zinc-900 px-3 text-sm text-zinc-300 tabular-nums">
-                1 USD ≈ {LKR_SYMBOL}
-                <RateValue value={rates?.usdtLkr ?? null} skeleton="000.00" failed={result.hasError} />
-              </span>
-              <span className="flex h-8 items-center gap-2 rounded-md bg-zinc-900 px-3 text-sm text-zinc-400">
-                <span
-                  className={cn(
-                    "size-2 rounded-full",
-                    result.hasError ? "bg-red-500" : rates ? "bg-emerald-500" : "animate-pulse bg-zinc-500",
-                  )}
-                />
-                {result.hasError ? "Rates unavailable" : "Live"}
-              </span>
-            </div>
-          </div>
+      <div className="mx-auto max-w-7xl px-4 pt-32 pb-24 sm:px-6 md:pt-40 lg:px-8 lg:pb-32">
+        {/* Short title and one line under it, then straight to the converter */}
+        <header className="mx-auto max-w-2xl text-center">
+          <h1 className="type-h1 text-white">Sats to rupees</h1>
+          <p className="mt-3 type-lede text-zinc-400">
+            Convert sats, bitcoin, US dollars and rupees at live rates.
+          </p>
+        </header>
 
+        <div className="mx-auto mt-10 max-w-140 md:mt-12">
           {/* Converter */}
           <div className="rounded-xl bg-zinc-900 p-2">
             {/* Same order as the app's calculator: rupees first, sats last */}
@@ -318,8 +294,8 @@ export default function SatsConverter() {
                 flow={flow(result.sats, SATS_FORMAT)}
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2 px-3 pt-4 pb-3">
-              <span className="mr-1 text-sm text-zinc-500">Quick amounts</span>
+            {/* An even row of four (2×2 on the narrowest phones): no label to push the buttons onto another line */}
+            <div role="group" aria-label="Quick amounts" className="mt-2 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
               {LKR_PRESETS.map((lkr) => {
                 const active = input.unit === "lkr" && input.amount === lkr;
                 return (
@@ -329,7 +305,7 @@ export default function SatsConverter() {
                     onClick={() => applyPreset(lkr)}
                     aria-pressed={active}
                     className={cn(
-                      "flex h-8 items-center rounded-md px-2.5 text-sm font-medium tabular-nums transition-colors",
+                      "flex h-10 items-center justify-center rounded-lg px-1 text-sm font-medium whitespace-nowrap tabular-nums transition-colors",
                       active ? "bg-bitcoin text-black" : "bg-zinc-800 text-zinc-300 hover:text-white",
                     )}
                   >
@@ -338,6 +314,27 @@ export default function SatsConverter() {
                 );
               })}
             </div>
+          </div>
+
+          {/* Live rates, under the converter */}
+          <div className="mt-4 flex flex-wrap justify-center gap-2" aria-live="polite">
+            <span className="flex h-8 items-center gap-1 rounded-md bg-zinc-900 px-3 text-sm text-zinc-300 tabular-nums">
+              1 BTC ≈ {LKR_SYMBOL}
+              <RateValue value={rates?.btcLkr ?? null} skeleton="00,000,000" failed={result.hasError} />
+            </span>
+            <span className="flex h-8 items-center gap-1 rounded-md bg-zinc-900 px-3 text-sm text-zinc-300 tabular-nums">
+              1 USD ≈ {LKR_SYMBOL}
+              <RateValue value={rates?.usdtLkr ?? null} skeleton="000.00" failed={result.hasError} />
+            </span>
+            <span className="flex h-8 items-center gap-2 rounded-md bg-zinc-900 px-3 text-sm text-zinc-400">
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  result.hasError ? "bg-red-500" : rates ? "bg-emerald-500" : "animate-pulse bg-zinc-500",
+                )}
+              />
+              {result.hasError ? "Rates unavailable" : "Live"}
+            </span>
           </div>
         </div>
 

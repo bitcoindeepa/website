@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/src/lib/utils";
-import { fetchBtcPrice } from "@/src/lib/btc-price";
+import { fetchBtcPrice, PRICE_REVALIDATE_SECONDS } from "@/src/lib/btc-price";
 
 interface PriceTickerProps {
   className?: string;
@@ -17,7 +17,8 @@ interface BitcoinPrice {
 // New key: prices cached under the old one ("bitcoin_price_lkr") came from
 // another source and must not be shown.
 const CACHE_KEY = "btc_lkr_price";
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
+// Same freshness as the converter (and the proxy), so the two never disagree on one page
+const CACHE_DURATION = PRICE_REVALIDATE_SECONDS * 1000;
 
 export default function PriceTicker({
   className,
@@ -99,7 +100,7 @@ export default function PriceTicker({
         <span className="font-medium whitespace-nowrap">1 BTC ≈ රු. --</span>
       ) : (
         <span className="font-medium whitespace-nowrap">
-          1 BTC ≈ රු. {price ? price.toLocaleString("en-US") : "--"}
+          1 BTC ≈ රු. {price ? price.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "--"}
         </span>
       )}
     </div>
