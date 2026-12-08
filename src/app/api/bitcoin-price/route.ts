@@ -1,33 +1,31 @@
-import { NextResponse } from 'next/server';
-import { API_CONFIG } from '@/src/lib/ceyloncash-fx';
+import { NextResponse } from "next/server";
+import { BACKEND_PRICE_URL, PRICE_REVALIDATE_SECONDS, parseBtcPrice } from "@/src/lib/btc-price";
 
 /**
- * API proxy handler to avoid CORS issues with client-side requests
+ * The BitcoinDeepa price ({ btcLkr, btcUsd, usdtLkr }) from the backend's
+ * public GET /price, cached for PRICE_REVALIDATE_SECONDS. 503 while it is
+ * unavailable, so the converter and ticker show that instead of a wrong price.
  */
 export async function GET() {
   try {
-    const response = await fetch(API_CONFIG.DIRECT_API_URL, {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
-      },
-      next: { revalidate: Math.floor(API_CONFIG.CACHE_DURATION / 1000) }
+    const response = await fetch(BACKEND_PRICE_URL, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: PRICE_REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(5000),
     });
+    if (!response.ok) throw new Error(`Backend price: HTTP ${response.status}`);
 
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
+    const price = parseBtcPrice(await response.json());
+    if (!price) throw new Error("Backend price: invalid response");
 
-    const data = await response.json();
-    return NextResponse.json(data);
+    return NextResponse.json(price, {
+      headers: { "Cache-Control": `public, max-age=${PRICE_REVALIDATE_SECONDS}` },
+    });
   } catch (error) {
-    console.error('Error proxying API request:', error);
+    console.error("Bitcoin price:", error instanceof Error ? error.message : error);
     return NextResponse.json(
-      {
-        error: 'Failed to fetch data',
-        message: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
+      { error: "Bitcoin price is unavailable right now" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 }

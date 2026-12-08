@@ -1,3 +1,5 @@
+import { fetchBtcPrice } from './btc-price';
+
 export const FB_PIXEL_ID = '1818035272112095';
 
 // The pixel itself is loaded by the consent manager (lib/consent-scripts.ts)
@@ -18,22 +20,19 @@ export const fbEvent = (name: string, options: Record<string, any> = {}) => {
 
 // Meta Pixel only accepts values in its supported currencies, and LKR is not
 // one of them ("Parameter 'currency' is invalid"). Purchase values are
-// converted to USD at the Ceylon Cash mid-rate. (Custom params such as an LKR
-// amount are stripped by this pixel's setup, so only value/currency are sent.)
+// converted to USD at the BitcoinDeepa price's dollar rate (CeyPay USDT/LKR).
+// (Custom params such as an LKR amount are stripped by this pixel's setup, so
+// only value/currency are sent.)
 let lkrPerUsd: number | null = null;
 let ratePromise: Promise<number | null> | null = null;
 
-/** Fetch (once) and cache the LKR per USD mid-rate. Call ahead of time so the
+/** Fetch (once) and cache the LKR per USD rate. Call ahead of time so the
  *  rate is ready synchronously when the event fires. */
 export function preloadUsdRate(): Promise<number | null> {
   if (!ratePromise) {
-    ratePromise = fetch('/api/bitcoin-price/usd')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { buying_rate?: number | null; selling_rate?: number | null } | null) => {
-        const buy = Number(d?.buying_rate);
-        const sell = Number(d?.selling_rate);
-        lkrPerUsd = buy > 0 && sell > 0 ? (buy + sell) / 2 : null;
-        if (lkrPerUsd === null) ratePromise = null; // allow a retry later
+    ratePromise = fetchBtcPrice()
+      .then((price) => {
+        lkrPerUsd = price.usdtLkr;
         return lkrPerUsd;
       })
       .catch(() => {

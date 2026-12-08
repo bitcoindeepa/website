@@ -47,6 +47,8 @@ const nextConfig = {
       { source: '/terms-and-conditions', destination: '/terms', permanent: true },
       { source: '/refund-policy', destination: '/return-policy', permanent: true },
       { source: '/returns', destination: '/return-policy', permanent: true },
+      // The converter's old address
+      { source: '/satoshi-to-usd-and-lkr-converter', destination: '/sats-converter', permanent: true },
     ];
   },
   async headers() {

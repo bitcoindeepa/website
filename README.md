@@ -26,7 +26,7 @@
 | <img src=".github/readme/icon-news.svg" width="28" height="28" alt=""> | **[News](https://bitcoindeepa.com/news)** | Posts from [blog.bitcoindeepa.com](https://blog.bitcoindeepa.com) |
 | <img src=".github/readme/icon-releases.svg" width="28" height="28" alt=""> | **[Release notes](https://bitcoindeepa.com/releases)** | What's new in this site, the wallet bot and the Mini App |
 | <img src=".github/readme/icon-brand.svg" width="28" height="28" alt=""> | **[Brand guidelines](https://bitcoindeepa.com/brand)** | Logo, app icon, colours, type and the downloadable asset kit |
-| <img src=".github/readme/icon-converter.svg" width="28" height="28" alt=""> | **[Sats converter](https://bitcoindeepa.com/satoshi-to-usd-and-lkr-converter)** | Sats, BTC, USD and LKR at live rates |
+| <img src=".github/readme/icon-converter.svg" width="28" height="28" alt=""> | **[Sats converter](https://bitcoindeepa.com/sats-converter)** | Sats, BTC, USD and LKR at live rates |
 
 ## Run it
 
