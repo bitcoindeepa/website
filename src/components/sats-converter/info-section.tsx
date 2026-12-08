@@ -39,7 +39,7 @@ const BODY = "type-lede text-zinc-400";
 export function InfoSection({ rates }: { rates: CalcRates | null }) {
   return (
     <div className="flex flex-col gap-24 md:gap-32">
-      {/* Common amounts and the quick reference */}
+      {/* The quick reference, then common amounts */}
       <section aria-labelledby="amounts-title">
         <div className="mx-auto max-w-2xl text-center">
           <h2 id="amounts-title" className={SECTION_TITLE}>
@@ -48,6 +48,17 @@ export function InfoSection({ rates }: { rates: CalcRates | null }) {
           <p className={cn(BODY, "mt-3")}>Common amounts at today&apos;s price.</p>
         </div>
         <div className="mt-10 grid gap-2 md:mt-12 md:grid-cols-3">
+          <div className="rounded-xl bg-zinc-900 p-6 md:p-7">
+            <h3 className="text-xl font-medium tracking-[-0.01em] text-white">Quick reference</h3>
+            <p className="mt-1 text-sm text-zinc-400">1 BTC = 100,000,000 sats</p>
+            <Table
+              head={["Sats", "Bitcoin"]}
+              rows={QUICK_REFERENCE.map((sats) => [
+                `${group(sats)} ${sats === 1 ? "sat" : "sats"}`,
+                `${btcText(sats)} BTC`,
+              ])}
+            />
+          </div>
           <AmountTable
             title="Rupees to sats"
             head="Rupees"
@@ -64,17 +75,6 @@ export function InfoSection({ rates }: { rates: CalcRates | null }) {
               sats: satsFor(usd, "usd", rates),
             }))}
           />
-          <div className="rounded-xl bg-zinc-900 p-6 md:p-7">
-            <h3 className="text-xl font-medium tracking-[-0.01em] text-white">Quick reference</h3>
-            <p className="mt-1 text-sm text-zinc-400">1 BTC = 100,000,000 sats</p>
-            <Table
-              head={["Sats", "Bitcoin"]}
-              rows={QUICK_REFERENCE.map((sats) => [
-                `${group(sats)} ${sats === 1 ? "sat" : "sats"}`,
-                `${btcText(sats)} BTC`,
-              ])}
-            />
-          </div>
         </div>
       </section>
 
