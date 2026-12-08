@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type React from "react";
 import Image from "next/image";
-import NumberFlow, { type Format } from "@number-flow/react";
+import { RollingNumber } from "@/src/components/ui/rolling-number";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { useRollUp } from "@/src/hooks/use-roll-up";
@@ -28,13 +28,13 @@ interface ConverterInputProps {
   skeleton?: string;
   /**
    * The value as a number with its format. While the box isn't being typed
-   * in, it is shown with NumberFlow, so its digits roll to each new value.
+   * in, it is drawn as a RollingNumber, so its digits roll to each new value.
    */
-  flow?: { value: number; format: Format };
+  flow?: { value: number; format: Intl.NumberFormatOptions };
 }
 
 /** The amount's type: same size, weight, tracking and figures everywhere it is drawn */
-const AMOUNT_TEXT = "text-3xl font-medium tracking-[-0.02em] tabular-nums md:text-4xl";
+const AMOUNT_TEXT = "font-sans text-3xl font-medium tracking-[-0.02em] tabular-nums md:text-4xl";
 
 /** One currency row of the converter: label line on top, a large amount input below. */
 export function ConverterInput({
@@ -58,9 +58,9 @@ export function ConverterInput({
   // Fields that opened on the skeleton roll up from 0 when the price lands;
   // the rupee field already shows its amount, so it doesn't
   const [startedLoading] = useState(loading);
-  // NumberFlow draws the value unless it is loading, empty or being typed in
+  // The rolling number draws the value unless it is loading, empty or being typed in
   const showFlow = !loading && !focused && flow !== undefined && value !== "";
-  const flowValue = useRollUp(showFlow ? flow.value : undefined, startedLoading);
+  const zeroed = useRollUp(showFlow, startedLoading);
 
   const copy = async () => {
     try {
@@ -97,7 +97,9 @@ export function ConverterInput({
           {copied ? <Check className="size-4 text-bitcoin" /> : <Copy className="size-4" />}
         </button>
       </div>
-      <div className="relative mt-2">
+      {/* A long amount stays inside the box, as in the app: the input scrolls and the
+          drawn number is clipped at the sides (not top and bottom, where digits roll) */}
+      <div className="relative mt-2 overflow-x-clip">
         <input
           id={id}
           type="text"
@@ -119,13 +121,13 @@ export function ConverterInput({
           className={cn(
             "w-full bg-transparent outline-none placeholder:text-zinc-600 disabled:cursor-not-allowed",
             AMOUNT_TEXT,
-            // The input keeps the value (for screen readers, selection, copy) but NumberFlow draws it
+            // The input keeps the value (for screen readers, selection, copy) but the rolling number draws it
             showFlow ? "text-transparent caret-white" : "text-white",
           )}
         />
         {showFlow && (
           <span aria-hidden className={cn("pointer-events-none absolute inset-0 flex items-center text-white", AMOUNT_TEXT)}>
-            <NumberFlow value={flowValue ?? flow.value} format={flow.format} locales="en-US" />
+            <RollingNumber value={flow.value} format={flow.format} zeroed={zeroed} />
           </span>
         )}
         {loading && (

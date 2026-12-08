@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { fetchBtcPrice, type BtcPrice } from "@/src/lib/btc-price"
 import { convert, SATS_PER_BTC, type CalcUnit } from "@/src/lib/calculator"
 
@@ -45,33 +45,60 @@ export function useSatsConverterSync(
 ) {
   const [rates, setRates] = useState<BtcPrice | null>(cachedPrice)
   const [hasError, setHasError] = useState(false)
+  /** When the price was last loaded, for the "updated 14:05" note */
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null)
   const [input, setInput] = useState<{ amount: number; unit: CalcUnit }>(() => ({
     amount: initial.unit === "sats" ? Math.round(cleanAmount(initial.amount)) : cleanAmount(initial.amount),
     unit: initial.unit,
   }))
 
-  useEffect(() => {
-    let active = true
-    const refresh = () =>
+  const [isRetrying, setIsRetrying] = useState(false)
+  const activeRef = useRef(true)
+  const loadedAtRef = useRef(0)
+
+  const refresh = useCallback(
+    () =>
       loadPrice()
         .then((price) => {
-          if (!active) return
+          if (!activeRef.current) return
+          loadedAtRef.current = Date.now()
           setRates(price)
+          setUpdatedAt(loadedAtRef.current)
           setHasError(false)
         })
         .catch((error) => {
           console.error("Failed to load the bitcoin price:", error)
           // Keep showing the last good price; only flag an error without one
-          if (active && !cachedPrice) setHasError(true)
-        })
+          if (activeRef.current && !cachedPrice) setHasError(true)
+        }),
+    [],
+  )
 
+  useEffect(() => {
+    activeRef.current = true
     refresh()
     const interval = setInterval(refresh, REFRESH_MS)
-    return () => {
-      active = false
-      clearInterval(interval)
+    // Background tabs slow timers down: when the tab is back, catch up if the price is stale
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - loadedAtRef.current >= REFRESH_MS) {
+        refresh()
+      }
     }
-  }, [])
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      activeRef.current = false
+      clearInterval(interval)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [refresh])
+
+  /** Try loading the price again now (the "Try again" button when it failed) */
+  const retry = useCallback(() => {
+    setIsRetrying(true)
+    refresh().finally(() => {
+      if (activeRef.current) setIsRetrying(false)
+    })
+  }, [refresh])
 
   const result = useMemo<ConversionResult & { isLoading: boolean; hasError: boolean }>(() => {
     const converted = rates ? convert(input.amount, input.unit, rates) : null
@@ -121,6 +148,10 @@ export function useSatsConverterSync(
     input,
     /** The live price, or null until it has loaded */
     rates,
+    /** When the price was last loaded (ms), or null before the first load */
+    updatedAt,
+    retry,
+    isRetrying,
     isReady: rates !== null,
   }
 }

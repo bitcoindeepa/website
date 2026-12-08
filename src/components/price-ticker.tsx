@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/src/lib/utils";
 import { fetchBtcPrice, PRICE_REVALIDATE_SECONDS } from "@/src/lib/btc-price";
+import { useRollUp } from "@/src/hooks/use-roll-up";
+import { RollingNumber } from "./ui/rolling-number";
 
 interface PriceTickerProps {
   className?: string;
@@ -27,6 +29,9 @@ export default function PriceTicker({
   const [price, setPrice] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Rolls up from 0 when the price first arrives, then rolls to each refresh
+  const shown = !error && price ? price : undefined;
+  const zeroed = useRollUp(shown !== undefined);
 
   const fetchPrice = async () => {
     setIsLoading(true);
@@ -87,7 +92,7 @@ export default function PriceTicker({
         className,
       )}
     >
-      {isLoading ? (
+      {isLoading && price === null ? (
         <span className="font-medium whitespace-nowrap flex items-center">
           1 BTC ≈ රු.{" "}
           <span className="ml-1 relative">
@@ -99,8 +104,13 @@ export default function PriceTicker({
       ) : error ? (
         <span className="font-medium whitespace-nowrap">1 BTC ≈ රු. --</span>
       ) : (
-        <span className="font-medium whitespace-nowrap">
-          1 BTC ≈ රු. {price ? price.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "--"}
+        <span className="font-medium whitespace-nowrap tabular-nums">
+          1 BTC ≈ රු.{" "}
+          {shown !== undefined ? (
+            <RollingNumber value={shown} format={{ maximumFractionDigits: 0 }} zeroed={zeroed} className="align-top" />
+          ) : (
+            "--"
+          )}
         </span>
       )}
     </div>

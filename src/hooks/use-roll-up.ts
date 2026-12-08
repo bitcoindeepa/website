@@ -3,24 +3,22 @@
 import { useEffect, useState } from "react";
 
 /**
- * For NumberFlow: the first time a value is shown, show 0 for a frame and then
- * the value, so its digits roll up from zero instead of appearing in place.
- * After that, values pass straight through (NumberFlow rolls changes on its
- * own), so hiding and showing it again doesn't replay the roll-up.
- * Pass `undefined` while the number isn't on screen; with `enabled` false the
- * value is returned as is.
+ * For RollingNumber's `zeroed`: true for the first frame a number is shown,
+ * so it paints as zeros in the value's own shape ("00,000,000") and then rolls
+ * up to the value without changing width. After that it stays false, so hiding
+ * and showing the number again doesn't replay the roll-up.
+ * Pass `shown` false while the number isn't on screen; with `enabled` false
+ * there is no roll-up.
  */
-export function useRollUp(value: number | undefined, enabled = true): number | undefined {
+export function useRollUp(shown: boolean, enabled = true): boolean {
   const [arrived, setArrived] = useState(!enabled);
-  const shown = value !== undefined;
 
   useEffect(() => {
     if (!shown || arrived) return;
-    // Let NumberFlow mount at 0, then roll to the value
+    // Let the zeros paint, then roll to the value
     const id = requestAnimationFrame(() => setArrived(true));
     return () => cancelAnimationFrame(id);
   }, [shown, arrived]);
 
-  if (!shown) return undefined;
-  return arrived ? value : 0;
+  return shown && !arrived;
 }

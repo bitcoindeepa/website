@@ -2,9 +2,11 @@
 
 import type React from "react";
 import { useState, useEffect } from "react";
-import NumberFlow, { type Format } from "@number-flow/react";
+import { RollingNumber } from "./ui/rolling-number";
+import { RotateCw } from "lucide-react";
 import { useSatsConverterSync } from "../hooks/use-sats-converter-sync";
 import { useRollUp } from "../hooks/use-roll-up";
+import { cleanAmount } from "../lib/calculator";
 import { cn } from "../lib/utils";
 
 import { ConverterInput } from "./sats-converter/converter-input";
@@ -21,33 +23,20 @@ const LKR_PRESETS = [1_000, 5_000, 10_000, 25_000];
 /** The amount the converter opens on, like the app */
 const INITIAL_LKR = 10_000;
 
-const rateFormat = (n: number): Format => ({ maximumFractionDigits: n >= 1000 ? 0 : 2 });
+/** "14:05", as the app shows when the price was updated */
+const formatTime = (ms: number) =>
+  new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** How NumberFlow draws each field once it settles: the same shape as the formatted input */
+type Format = Intl.NumberFormatOptions;
+
+// Always the same number of decimals, so the rate keeps its skeleton's width
+const rateFormat = (n: number): Format =>
+  n >= 1000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+
+/** How each field's rolling number is drawn when not being typed in: the same shape as the formatted input */
 const FIAT_FORMAT: Format = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const BTC_FORMAT: Format = { minimumFractionDigits: 4, maximumFractionDigits: 8 };
 const SATS_FORMAT: Format = { maximumFractionDigits: 0 };
-
-const sanitizeIntegerInput = (value: string) => value.replace(/[^0-9]/g, "");
-
-const sanitizeDecimalInput = (value: string) => {
-  const cleaned = value.replace(/[^0-9.]/g, "");
-  if (!cleaned) {
-    return "";
-  }
-
-  const [integerPart, ...decimalParts] = cleaned.split(".");
-  if (decimalParts.length === 0) {
-    return integerPart;
-  }
-
-  const decimals = decimalParts.join("").replace(/\./g, "");
-  if (decimals.length === 0) {
-    return `${integerPart}.`;
-  }
-
-  return `${integerPart}.${decimals}`;
-};
 
 const formatSatsValue = (value: number) => {
   if (!Number.isFinite(value) || value <= 0) {
@@ -84,7 +73,19 @@ const formatBtcValue = (value: number) => {
 };
 
 export default function SatsConverter() {
-  const { setSats, setFromUsd, setFromLkr, setFromBtc, result, input, rates, isReady } =
+  const {
+    setSats,
+    setFromUsd,
+    setFromLkr,
+    setFromBtc,
+    result,
+    input,
+    rates,
+    updatedAt,
+    retry,
+    isRetrying,
+    isReady,
+  } =
     useSatsConverterSync({ amount: INITIAL_LKR, unit: "lkr" });
 
   const [activeField, setActiveField] = useState<FieldKey | null>(null);
@@ -113,10 +114,7 @@ export default function SatsConverter() {
     setActiveField(field);
     setInputs((prev) => ({
       ...prev,
-      [field]:
-        field === "sats"
-          ? sanitizeIntegerInput(prev[field])
-          : sanitizeDecimalInput(prev[field]),
+      [field]: cleanAmount(prev[field], field),
     }));
   };
 
@@ -147,7 +145,8 @@ export default function SatsConverter() {
   };
 
   const handleSatsChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const sanitized = sanitizeIntegerInput(event.target.value);
+    // Same limits as the app: the unit's decimals, at most 15 whole digits (16 for sats)
+    const sanitized = cleanAmount(event.target.value, "sats");
     setInputs((prev) => ({
       ...prev,
       sats: sanitized,
@@ -158,7 +157,8 @@ export default function SatsConverter() {
   };
 
   const handleUsdChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const sanitized = sanitizeDecimalInput(event.target.value);
+    // Same limits as the app: the unit's decimals, at most 15 whole digits (16 for sats)
+    const sanitized = cleanAmount(event.target.value, "usd");
     setInputs((prev) => ({
       ...prev,
       usd: sanitized,
@@ -172,7 +172,8 @@ export default function SatsConverter() {
   };
 
   const handleBtcChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const sanitized = sanitizeDecimalInput(event.target.value);
+    // Same limits as the app: the unit's decimals, at most 15 whole digits (16 for sats)
+    const sanitized = cleanAmount(event.target.value, "btc");
     setInputs((prev) => ({
       ...prev,
       btc: sanitized,
@@ -186,7 +187,8 @@ export default function SatsConverter() {
   };
 
   const handleLkrChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const sanitized = sanitizeDecimalInput(event.target.value);
+    // Same limits as the app: the unit's decimals, at most 15 whole digits (16 for sats)
+    const sanitized = cleanAmount(event.target.value, "lkr");
     setInputs((prev) => ({
       ...prev,
       lkr: sanitized,
@@ -218,7 +220,7 @@ export default function SatsConverter() {
     <section className="relative isolate overflow-x-clip">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-140 bg-radial-[ellipse_at_top] from-bitcoin/15 via-transparent to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-130 bg-radial-[ellipse_at_top] from-bitcoin/10 via-transparent to-transparent"
       />
 
       <div className="mx-auto max-w-7xl px-4 pt-32 pb-24 sm:px-6 md:pt-40 lg:px-8 lg:pb-32">
@@ -305,7 +307,8 @@ export default function SatsConverter() {
                     onClick={() => applyPreset(lkr)}
                     aria-pressed={active}
                     className={cn(
-                      "flex h-10 items-center justify-center rounded-lg px-1 text-sm font-medium whitespace-nowrap tabular-nums transition-colors",
+                      // Small chip, with its tap area stretched to 40px tall by an invisible ::before
+                      "relative flex h-8 items-center justify-center rounded-md px-1 text-[13px] font-medium whitespace-nowrap tabular-nums transition-colors before:absolute before:inset-x-0 before:-inset-y-1",
                       active ? "bg-bitcoin text-black" : "bg-zinc-800 text-zinc-300 hover:text-white",
                     )}
                   >
@@ -335,11 +338,38 @@ export default function SatsConverter() {
               />
               {result.hasError ? "Rates unavailable" : "Live"}
             </span>
+            {/* Only when the price failed to load, like the app's "Try again" */}
+            {result.hasError && (
+              <button
+                type="button"
+                onClick={retry}
+                disabled={isRetrying}
+                className="flex h-8 items-center gap-1.5 rounded-md bg-zinc-800 px-3 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-60"
+              >
+                <RotateCw
+                  aria-hidden
+                  className={cn("size-3.5", isRetrying && "animate-spin motion-reduce:animate-none")}
+                />
+                {isRetrying ? "Trying…" : "Try again"}
+              </button>
+            )}
           </div>
+
+          {/* The app calculator's note under its rates. Its line is kept while the price
+              loads (just hidden), so nothing below moves when it appears. */}
+          <p
+            className={cn(
+              "mt-3 text-center text-xs text-zinc-500 tabular-nums",
+              !rates && "invisible",
+            )}
+          >
+            Our buy price, before fees
+            {updatedAt ? ` · updated ${formatTime(updatedAt)}` : ""}. Updates automatically.
+          </p>
         </div>
 
         <div className="mt-24 md:mt-32">
-          <InfoSection />
+          <InfoSection rates={rates} />
         </div>
       </div>
     </section>
@@ -348,8 +378,8 @@ export default function SatsConverter() {
 
 /** A rate in a chip: shimmering digits in its shape until it loads, then rolling digits, "—" if it can't */
 function RateValue({ value, skeleton, failed }: { value: number | null; skeleton: string; failed: boolean }) {
-  const shown = useRollUp(value ?? undefined);
-  if (value !== null) return <NumberFlow value={shown ?? value} format={rateFormat(value)} locales="en-US" />;
+  const zeroed = useRollUp(value !== null);
+  if (value !== null) return <RollingNumber value={value} format={rateFormat(value)} zeroed={zeroed} />;
   if (failed) return <span>—</span>;
   return (
     <span

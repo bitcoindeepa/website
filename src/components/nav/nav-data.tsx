@@ -130,9 +130,9 @@ export const NAV_MENUS: NavMenu[] = [
     label: "Resources",
     items: [
       {
-        title: "Satoshi Converter",
+        title: "Sats Converter",
         description: "Sats to LKR, USD and BTC",
-        href: "/satoshi-to-usd-and-lkr-converter",
+        href: "/sats-converter",
         Icon: SwapIcon,
       },
       {
