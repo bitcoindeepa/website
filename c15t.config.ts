@@ -1,4 +1,5 @@
 import { defineConsentConfig, hosted } from "c15t/next";
+import { consentI18n } from "./src/lib/consent-i18n";
 import { consentScripts } from "./src/lib/consent-scripts";
 import { consentSlots, consentTheme } from "./src/lib/consent-theme";
 
@@ -24,6 +25,7 @@ export default defineConsentConfig({
   ],
   options: {
     colorScheme: "dark",
+    i18n: consentI18n,
     // Tokens are rendered by <ConsentTheme> in the layout; the components read
     // the button roles from the theme here and the per-part classes from slots.
     theme: consentTheme,

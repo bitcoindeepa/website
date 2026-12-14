@@ -187,7 +187,7 @@ export default function RootLayout({
                 <Navbar />
                 {children}
                 <Footer />
-                <ConsentBanner legalLinks={["privacyPolicy"]} primaryButton="accept" hideBranding />
+                <ConsentBanner legalLinks={["privacyPolicy"]} primaryButton={["accept", "reject"]} hideBranding />
                 <ConsentDialog />
               </LenisProvider>
             </BrandProvider>
