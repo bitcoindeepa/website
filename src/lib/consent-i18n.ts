@@ -1,8 +1,9 @@
 import type { ConsentProviderOptions } from "c15t/next";
 
 // Banner wording. "Essential only" is the reject action: it declines analytics
-// and marketing and keeps only what the site needs to run. Keys left out keep
-// the copy from the consent backend.
+// and marketing cookies (no GA, no Meta Pixel, no PostHog id on the device).
+// PostHog still counts visits without cookies either way, and the description
+// says so. Keys left out keep the copy from the consent backend.
 export const consentI18n = {
   messages: {
     en: {
@@ -14,7 +15,7 @@ export const consentI18n = {
       cookieBanner: {
         title: "A few cookies, your call",
         description:
-          "Essential cookies keep the site running. Analytics cookies show us which pages help people learn about Bitcoin. Marketing cookies show which of our ads bring you here.",
+          "Essential cookies keep the site running. Analytics cookies show us which pages help people learn about Bitcoin, and marketing cookies show which of our ads bring you here. Whatever you choose, we count visits anonymously, without cookies.",
       },
     },
   },

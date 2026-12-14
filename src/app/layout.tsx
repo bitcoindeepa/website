@@ -9,6 +9,7 @@ import LenisProvider from "@/src/components/lenis-provider";
 import { BrandProvider } from "@/src/components/brand-provider";
 import { ConsentBanner, ConsentDialog, ConsentRoot, ConsentTheme } from "c15t/next";
 import { JsonLd } from "@/src/components/seo/json-ld";
+import { GaPageViews } from "@/src/components/ga-page-views";
 import { consentTheme } from "@/src/lib/consent-theme";
 import {
   absoluteUrl,
@@ -189,6 +190,7 @@ export default function RootLayout({
                 <Footer />
                 <ConsentBanner legalLinks={["privacyPolicy"]} primaryButton={["accept", "reject"]} hideBranding />
                 <ConsentDialog />
+                <GaPageViews />
               </LenisProvider>
             </BrandProvider>
           </ConsentRoot>
