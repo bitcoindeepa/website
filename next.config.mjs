@@ -66,6 +66,9 @@ const nextConfig = {
               '<https://consent.ceylabs.io>; rel=preconnect',
               // Meta Pixel library loads after marketing consent: resolve DNS early only.
               '<https://connect.facebook.net>; rel=dns-prefetch',
+              // PostHog (US Cloud): script and event endpoints.
+              '<https://us-assets.i.posthog.com>; rel=dns-prefetch',
+              '<https://us.i.posthog.com>; rel=dns-prefetch',
             ].join(', '),
           },
         ],

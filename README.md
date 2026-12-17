@@ -58,6 +58,7 @@ Then open [localhost:3000](http://localhost:3000). You need a current Node.js LT
 | `NEXT_PUBLIC_UUID` | Access token for the events API, used with the calendar ID |
 | `GITHUB_TOKEN` | Higher GitHub API rate limits for the Release notes page |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4; loads only after a visitor allows analytics |
+| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog project token (`phc_…`, US Cloud); cookieless until a visitor allows analytics. Needs **Cookieless tracking** on in the PostHog project (Settings → Web analytics), or PostHog drops every event from visitors who haven't allowed analytics |
 | `NEXT_PUBLIC_C15T_BACKEND_URL` | Consent backend; defaults to `https://consent.ceylabs.io` |
 | `NEXT_PUBLIC_BASE_URL` | Canonical site URL; defaults to `https://www.bitcoindeepa.com` |
 

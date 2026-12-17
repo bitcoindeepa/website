@@ -27,11 +27,13 @@ export const consentTheme = defineTheme({
   shadows: {
     lg: "0 16px 40px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1)",
   },
-  // Accept is the one filled action; Reject and Customize are outlined, so
-  // both choices stay clearly visible next to each other.
+  // Accept and Reject ("Essential only") look identical, so declining is as
+  // easy as accepting (c15t warns when they differ). Customize ("Choose
+  // cookies") stays outlined.
   consentActions: {
     default: { variant: "neutral", mode: "stroke" },
     accept: { variant: "primary", mode: "filled" },
+    reject: { variant: "primary", mode: "filled" },
   },
 });
 
