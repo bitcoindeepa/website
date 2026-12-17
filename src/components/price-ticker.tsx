@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/src/lib/utils";
+import { fetchBtcPrice, PRICE_REVALIDATE_SECONDS } from "@/src/lib/btc-price";
+import { useRollUp } from "@/src/hooks/use-roll-up";
+import { RollingNumber } from "./ui/rolling-number";
 
 interface PriceTickerProps {
   className?: string;
@@ -13,8 +16,11 @@ interface BitcoinPrice {
   lastUpdated: number; // Timestamp when the price was last updated
 }
 
-const CACHE_KEY = "bitcoin_price_lkr";
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
+// New key: prices cached under the old one ("bitcoin_price_lkr") came from
+// another source and must not be shown.
+const CACHE_KEY = "btc_lkr_price";
+// Same freshness as the converter (and the proxy), so the two never disagree on one page
+const CACHE_DURATION = PRICE_REVALIDATE_SECONDS * 1000;
 
 export default function PriceTicker({
   className,
@@ -23,6 +29,9 @@ export default function PriceTicker({
   const [price, setPrice] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Rolls up from 0 when the price first arrives, then rolls to each refresh
+  const shown = !error && price ? price : undefined;
+  const zeroed = useRollUp(shown !== undefined);
 
   const fetchPrice = async () => {
     setIsLoading(true);
@@ -43,30 +52,18 @@ export default function PriceTicker({
         }
       }
 
-      // Cache is expired or doesn't exist, fetch fresh data via internal proxy
-      const res = await fetch("/api/bitcoin-price/btc");
+      // Cache is expired or doesn't exist: the BitcoinDeepa price via our proxy
+      const { btcLkr: currentPrice } = await fetchBtcPrice();
 
-      if (!res.ok) {
-        throw new Error(`API responded with status: ${res.status}`);
-      }
-
-      const data = await res.json();
-
-      if (data?.avg_rate_lkr) {
-        const currentPrice = data.avg_rate_lkr;
-
-        // Update state and cache the new price
-        setPrice(currentPrice);
-        localStorage.setItem(
-          CACHE_KEY,
-          JSON.stringify({
-            price: currentPrice,
-            lastUpdated: Date.now(),
-          }),
-        );
-      } else {
-        throw new Error("Invalid API response format");
-      }
+      // Update state and cache the new price
+      setPrice(currentPrice);
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({
+          price: currentPrice,
+          lastUpdated: Date.now(),
+        }),
+      );
     } catch (e) {
       console.error("Failed to fetch Bitcoin price:", e);
       setError("Failed to load price");
@@ -95,7 +92,7 @@ export default function PriceTicker({
         className,
       )}
     >
-      {isLoading ? (
+      {isLoading && price === null ? (
         <span className="font-medium whitespace-nowrap flex items-center">
           1 BTC ≈ රු.{" "}
           <span className="ml-1 relative">
@@ -107,8 +104,13 @@ export default function PriceTicker({
       ) : error ? (
         <span className="font-medium whitespace-nowrap">1 BTC ≈ රු. --</span>
       ) : (
-        <span className="font-medium whitespace-nowrap">
-          1 BTC ≈ රු. {price ? price.toLocaleString("en-US") : "--"}
+        <span className="font-medium whitespace-nowrap tabular-nums">
+          1 BTC ≈ රු.{" "}
+          {shown !== undefined ? (
+            <RollingNumber value={shown} format={{ maximumFractionDigits: 0 }} zeroed={zeroed} className="align-top" />
+          ) : (
+            "--"
+          )}
         </span>
       )}
     </div>

@@ -45,7 +45,7 @@ export default function NotFound() {
           <Link href="/" className={buttonVariants()}>
             Back to home
           </Link>
-          <Link href="/satoshi-to-usd-and-lkr-converter" className={buttonVariants({ variant: "secondary" })}>
+          <Link href="/sats-converter" className={buttonVariants({ variant: "secondary" })}>
             Sats converter
           </Link>
         </div>

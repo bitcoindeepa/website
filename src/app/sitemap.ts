@@ -12,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       images: [absoluteUrl("/opengraph-image.png")],
     },
     {
-      url: absoluteUrl("/satoshi-to-usd-and-lkr-converter"),
+      url: absoluteUrl("/sats-converter"),
       lastModified: new Date("2026-11-12"),
     },
     {
